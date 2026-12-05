@@ -33,20 +33,19 @@ public sealed class TokenBucket
             if(_tokens >= 1.0)
             {
                 _tokens -= 1.0;
-                _lastActivityTimestamp = now;
                 retryAfter = TimeSpan.Zero;
                 return true;
             }
 
             double deficit = 1.0 - _tokens;
-            retryAfter = TimeSpan.FromSeconds(deficit / +_refillPerSecond);
+            retryAfter = TimeSpan.FromSeconds(deficit / _refillPerSecond);
             return false;
         }
     }
 
     public void Refund()
     {
-        lock(_lock)
+        lock (_lock)
         {
             // Cap at capacity so refunds never inflate burst allowance beyond configured ceiling            
             _tokens = Math.Min(_capacity, _tokens + 1.0);
@@ -55,28 +54,27 @@ public sealed class TokenBucket
 
     public bool IsIdle(long nowTimestamp, TimeSpan threshold)
     {
-        lock(_lock)
+        lock (_lock)
         {
             TimeSpan idleDuration = _timeProvider.GetElapsedTime(_lastActivityTimestamp, nowTimestamp);
             return idleDuration >= threshold;
         }
     }
 
-    public void RefillLocked(long nowTimestamp)
+    private void RefillLocked(long nowTimestamp)
     {
         TimeSpan elapsed = _timeProvider.GetElapsedTime(_lastActivityTimestamp, nowTimestamp);
 
-        if(elapsed <= TimeSpan.Zero)
+        if (elapsed <= TimeSpan.Zero)
         {
             return;
         }
 
-        double tokensToAdd = elapsed.TotalSeconds * _refillPerSecond;
-        if(tokensToAdd > 0)
-        {
-            _tokens = Math.Min(_capacity, _tokens + tokensToAdd);
-            _lastActivityTimestamp = nowTimestamp;
-        }
+        _tokens = Math.Min(_capacity, _tokens + elapsed.TotalSeconds * _refillPerSecond);
+
+        // Also the idle-detection baseline: IsIdle relies on this moving on every call,
+        // including rejected ones, so an active client is never evicted.
+        _lastActivityTimestamp = nowTimestamp;
     }
 
 }
