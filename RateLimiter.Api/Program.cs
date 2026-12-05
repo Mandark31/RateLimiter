@@ -1,6 +1,7 @@
 using RateLimiter.Api.Abstractions;
 using RateLimiter.Api.Core;
 using RateLimiter.Api.Middleware;
+using RateLimiter.Api.Security;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(TimeProvider.System);
@@ -15,6 +16,9 @@ builder.Services.AddSingleton<IRateLimiter>( sp =>
         sp.GetRequiredService<IGlobalTokenSource>(),
         sp.GetRequiredService<TimeProvider>()));
 
+builder.Services.Configure<ApiKeyOptions>(
+    builder.Configuration.GetSection(ApiKeyOptions.SectionName));
+builder.Services.AddSingleton<IApiKeyValidator, ConfigApiKeyValidator>();
 
 var app = builder.Build();
 

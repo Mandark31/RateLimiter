@@ -7,21 +7,24 @@ public sealed class RateLimitingMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly IRateLimiter _rateLimiter;
+    private readonly IApiKeyValidator _apiKeyValidator;
 
-    public RateLimitingMiddleware(RequestDelegate next, IRateLimiter rateLimiter)
+    public RateLimitingMiddleware(RequestDelegate next, IRateLimiter rateLimiter, IApiKeyValidator apiKeyValidator)
     {
         ArgumentNullException.ThrowIfNull(next);
         ArgumentNullException.ThrowIfNull(rateLimiter);
+        ArgumentNullException.ThrowIfNull(apiKeyValidator);
 
         _next = next;
         _rateLimiter = rateLimiter;
+        _apiKeyValidator = apiKeyValidator;
     }
     
     public async Task InvokeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        string clientKey = _ResolveClientKey(context);
+        string clientKey = ResolveClientKey(context);
 
         RateLimitResult result  = _rateLimiter.TryAcquire(clientKey);
 
@@ -41,14 +44,16 @@ public sealed class RateLimitingMiddleware
         await _next(context);
     }
 
-    private static string _ResolveClientKey(HttpContext context)
+    private string ResolveClientKey(HttpContext context)
     {
-        if (context.Request.Headers.TryGetValue("X-Api-Key", out var apiKey) && !string.IsNullOrWhiteSpace(apiKey))
+        if (context.Request.Headers.TryGetValue("X-Api-Key", out var header) 
+            && !string.IsNullOrWhiteSpace(header)
+            && _apiKeyValidator.TryGetClientId(header.ToString(), out string clientId))
         {
-            return apiKey.ToString();
+            return $"client:{clientId}";
         }
 
-        // Shared anonymous bucket prevents spoofed/missing headers from causing unbounded dictionary growth
-        return context.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
+        // Unknown or missing keys share their IP's bucket, so random keys can't mint new buckets
+        return $"ip:{context.Connection.RemoteIpAddress}";
     }
 }
