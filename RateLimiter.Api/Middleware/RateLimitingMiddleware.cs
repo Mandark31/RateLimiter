@@ -19,16 +19,16 @@ public sealed class RateLimitingMiddleware
         _rateLimiter = rateLimiter;
         _apiKeyValidator = apiKeyValidator;
     }
-    
+
     public async Task InvokeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         string clientKey = ResolveClientKey(context);
 
-        RateLimitResult result  = _rateLimiter.TryAcquire(clientKey);
+        RateLimitResult result = _rateLimiter.TryAcquire(clientKey);
 
-        if(!result.Allowed)
+        if (!result.Allowed)
         {
             // Round up to whole seconds (minimum 1s) per RFC 7231 Retry-After specification            
             int retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(result.RetryAfter.TotalSeconds));
@@ -46,7 +46,7 @@ public sealed class RateLimitingMiddleware
 
     private string ResolveClientKey(HttpContext context)
     {
-        if (context.Request.Headers.TryGetValue("X-Api-Key", out var header) 
+        if (context.Request.Headers.TryGetValue("X-Api-Key", out var header)
             && !string.IsNullOrWhiteSpace(header)
             && _apiKeyValidator.TryGetClientId(header.ToString(), out string clientId))
         {

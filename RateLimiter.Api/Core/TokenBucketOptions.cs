@@ -21,12 +21,12 @@ public sealed class TokenBucketOptions
     }
 
     // Sustained 100 req/min (~1.67/s) with burst capacity of 10
-    public static readonly TokenBucketOptions DefaultClient = new (
+    public static readonly TokenBucketOptions DefaultClient = new(
         refillPerSecond: 100.0 / 60.0,
         capacity: 10.0);
 
     // Safety net above 5K peak RPS to protect downstream dependencies
-    public static readonly TokenBucketOptions DefaultGlobal = new (
+    public static readonly TokenBucketOptions DefaultGlobal = new(
         refillPerSecond: 8000.0,
         capacity: 8000.0);
 }

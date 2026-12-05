@@ -5,12 +5,12 @@ using RateLimiter.Api.Security;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<IGlobalTokenSource>( sp =>
+builder.Services.AddSingleton<IGlobalTokenSource>(sp =>
     new InMemoryGlobalTokenSource(
         TokenBucketOptions.DefaultGlobal,
         sp.GetRequiredService<TimeProvider>()));
 
-builder.Services.AddSingleton<IRateLimiter>( sp =>
+builder.Services.AddSingleton<IRateLimiter>(sp =>
     new ClientAndGlobalRateLimiter(
         TokenBucketOptions.DefaultClient,
         sp.GetRequiredService<IGlobalTokenSource>(),
@@ -23,6 +23,6 @@ builder.Services.AddSingleton<IApiKeyValidator, ConfigApiKeyValidator>();
 var app = builder.Build();
 
 app.UseMiddleware<RateLimitingMiddleware>();
-app.MapGet("/api/orders", () => Results.Ok(new {Status = "Order accepted"}));
+app.MapGet("/api/orders", () => Results.Ok(new { Status = "Order accepted" }));
 
 app.Run();

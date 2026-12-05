@@ -21,16 +21,16 @@ public sealed class ClientAndGlobalRateLimiter : IRateLimiter
         TokenBucketOptions clientOptions,
         IGlobalTokenSource globalSource,
         TimeProvider timeProvider,
-        TimeSpan? idleThreshold =  null,
+        TimeSpan? idleThreshold = null,
         int sweepIntervalCalls = 1000)
     {
         ArgumentNullException.ThrowIfNull(clientOptions);
         ArgumentNullException.ThrowIfNull(globalSource);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        if (sweepIntervalCalls <= 0) 
+        if (sweepIntervalCalls <= 0)
             throw new ArgumentOutOfRangeException(nameof(sweepIntervalCalls), "Sweep interval must be positive");
-        
+
         TimeSpan effectiveIdleThreshold = idleThreshold ?? clientOptions.TimeToFull;
 
         if (effectiveIdleThreshold < clientOptions.TimeToFull)
@@ -56,7 +56,7 @@ public sealed class ClientAndGlobalRateLimiter : IRateLimiter
         TokenBucket clientBucket = _buckets.GetOrAdd(clientKey,
             static (_, state) => new TokenBucket(state.options, state.timeProvider),
             (options: _clientOptions, timeProvider: _timeProvider));
-        
+
         if (!clientBucket.TryConsume(out TimeSpan clientRetryAfter))
         {
             return RateLimitResult.Rejected(clientRetryAfter, RejectReason.ClientLimit);
@@ -99,9 +99,9 @@ public sealed class ClientAndGlobalRateLimiter : IRateLimiter
     {
         long now = _timeProvider.GetTimestamp();
 
-        foreach(KeyValuePair<string, TokenBucket> entry in _buckets)
+        foreach (KeyValuePair<string, TokenBucket> entry in _buckets)
         {
-            if(entry.Value.IsIdle(now, _idleThreshold))
+            if (entry.Value.IsIdle(now, _idleThreshold))
             {
                 _buckets.TryRemove(entry.Key, out _);
             }

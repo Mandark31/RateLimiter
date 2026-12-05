@@ -13,7 +13,7 @@ public sealed class TokenBucket
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(timeProvider);
-        
+
         _refillPerSecond = options.RefillPerSecond;
         _capacity = options.Capacity;
         _timeProvider = timeProvider;
@@ -30,7 +30,7 @@ public sealed class TokenBucket
             long now = _timeProvider.GetTimestamp();
             RefillLocked(now);
 
-            if(_tokens >= 1.0)
+            if (_tokens >= 1.0)
             {
                 _tokens -= 1.0;
                 retryAfter = TimeSpan.Zero;
