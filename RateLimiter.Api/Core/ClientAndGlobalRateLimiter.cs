@@ -12,7 +12,7 @@ public sealed class ClientAndGlobalRateLimiter : IRateLimiter
     private readonly TimeSpan _idleThreshold;
     private readonly int _sweepIntervalCalls;
 
-    private int _calCounter;
+    private int _callCounter;
     private int _isSweeping;
 
     public int ActiveClientCount => _buckets.Count;
@@ -28,12 +28,12 @@ public sealed class ClientAndGlobalRateLimiter : IRateLimiter
         ArgumentNullException.ThrowIfNull(globalSource);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        if(sweepIntervalCalls <= 0) 
+        if (sweepIntervalCalls <= 0) 
             throw new ArgumentOutOfRangeException(nameof(sweepIntervalCalls), "Sweep interval must be positive");
         
         TimeSpan effectiveIdleThreshold = idleThreshold ?? clientOptions.TimeToFull;
 
-        if(effectiveIdleThreshold < clientOptions.TimeToFull)
+        if (effectiveIdleThreshold < clientOptions.TimeToFull)
         {
             throw new ArgumentException(
                     $"Idle threshold ({effectiveIdleThreshold}) cannot be less than bucket time-to-full ({clientOptions.TimeToFull}).",
@@ -51,18 +51,18 @@ public sealed class ClientAndGlobalRateLimiter : IRateLimiter
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(clientKey);
 
-        _MaybeTriggerInlineSweep();
+        MaybeTriggerInlineSweep();
 
         TokenBucket clientBucket = _buckets.GetOrAdd(clientKey,
             static (_, state) => new TokenBucket(state.options, state.timeProvider),
             (options: _clientOptions, timeProvider: _timeProvider));
         
-        if(!clientBucket.TryConsume(out TimeSpan clientRetryAfter))
+        if (!clientBucket.TryConsume(out TimeSpan clientRetryAfter))
         {
             return RateLimitResult.Rejected(clientRetryAfter, RejectReason.ClientLimit);
         }
 
-        if(!_globalSource.TryTake(out TimeSpan globalRetryAfter))
+        if (!_globalSource.TryTake(out TimeSpan globalRetryAfter))
         {
             clientBucket.Refund();
             return RateLimitResult.Rejected(globalRetryAfter, RejectReason.GlobalLimit);
@@ -70,23 +70,23 @@ public sealed class ClientAndGlobalRateLimiter : IRateLimiter
         return RateLimitResult.Success();
     }
 
-    private void _MaybeTriggerInlineSweep()
+    private void MaybeTriggerInlineSweep()
     {
-        int count = Interlocked.Increment(ref _calCounter);
+        int count = Interlocked.Increment(ref _callCounter);
 
-        if(count < _sweepIntervalCalls)
+        if (count < _sweepIntervalCalls)
         {
             return;
         }
 
-        if(Interlocked.CompareExchange(ref _isSweeping, 1, 0) != 0)
+        if (Interlocked.CompareExchange(ref _isSweeping, 1, 0) != 0)
         {
             return;
         }
         try
         {
-            Interlocked.Exchange(ref _calCounter, 0);
-            _SweepIdleBuckets();
+            Interlocked.Exchange(ref _callCounter, 0);
+            SweepIdleBuckets();
 
         }
         finally
@@ -95,7 +95,7 @@ public sealed class ClientAndGlobalRateLimiter : IRateLimiter
         }
     }
 
-    private void _SweepIdleBuckets()
+    private void SweepIdleBuckets()
     {
         long now = _timeProvider.GetTimestamp();
 
