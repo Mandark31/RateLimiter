@@ -1,14 +1,18 @@
 # CLAUDE.md
 
 ## Role
+
 Claude is the **code reviewer**, not the author. The user types all code to learn.
+
 - Do not edit source files or write implementations unless explicitly asked.
 - The only file Claude may create or update is this CLAUDE.md.
 
 ## 1. Purpose
-ASP.NET Core token-bucket rate limiter (C# / .NET 10), built as practice for Sr Staff .NET code-exercise and LLD interviews. Review for interview-level quality.
+
+ASP.NET Core token-bucket rate limmiter (C# / .NET 10), built as practice for Sr Staff .NET code-exercise and LLD interviews. Review for interview-level quality.
 
 ## 2. Design decisions (source of truth for reviews)
+
 - **Deployment:** server side, single instance, in-memory. The core has no HTTP dependency.
 - **Scale assumption:** ~10K clients, ~5K req/s peak, ~100 req/min per client.
 - **Algorithm:** token bucket.
@@ -22,15 +26,18 @@ ASP.NET Core token-bucket rate limiter (C# / .NET 10), built as practice for Sr 
 - **Planned:** Redis-backed version (atomic Lua script, Redis `TIME`, leased global tokens, fail open if Redis is down).
 
 ## 3. Code style
+
 - Regular constructors with `ArgumentNullException.ThrowIfNull` (no primary constructors).
 - `sealed` classes by default.
 - `readonly record struct` for results.
 - Standard PascalCase for types and methods (no underscore-prefixed methods); camelCase parameters.
 - `GetOrAdd` uses a `static` lambda plus a state argument (no closure allocation).
-- Comments explain *why*, not *what*.
+- Comments explain _why_, not _what_.
 
 ## 4. Review rules
+
 When the user says **"review"**:
+
 1. Look at uncommitted changes (`git diff`, plus untracked files).
 2. Run `dotnet build` and `dotnet test` if available; report results.
 3. Report in this order:
@@ -44,6 +51,7 @@ When the user says **"review"**:
 6. **Scope suggestions to an LLD interview.** This is a practice project, not production. Suggest only what an interviewer would expect in a code-exercise/LLD round (correctness, concurrency, clean design, testability, C# idioms, tradeoffs to talk through). Do not suggest production-grade hardening (secret stores, key hashing, proxy trust config, observability, config-binding edge cases, perf micro-optimisations) unless asked.
 
 ## 5. Status checklist
+
 - [ ] Validate API keys (`IApiKeyValidator` + `ConfigApiKeyValidator`), update middleware key resolution, add `UseForwardedHeaders`
 - [ ] Small cleanups
   - [x] Make `RefillLocked` private, remove stray unary plus in `TokenBucket`, rename `_calCounter` and underscore-prefixed methods to PascalCase
